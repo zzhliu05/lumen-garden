@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-Hans"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#123f41">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="暮灯花园">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="garden.apple-touch-icon.png">
+<link rel="icon" type="image/png" href="garden.icon.png">
+<link rel="manifest" href="garden.webmanifest">
+<meta name="description" content="在九座岛屿间踏上归灯之旅，旋转视角，接通石径，点亮暮色中的花园。支持手机横屏触控。">
+<title>暮灯花园 · 归灯之旅</title>
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body,html{position:fixed;inset:0;margin:0;overflow:hidden;background:#082428;touch-action:none;overscroll-behavior:none;color:#fff8db;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif}
+[hidden]{display:none!important}
+#frame{position:absolute;inset:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);display:grid;place-items:center;overflow:hidden}
+#canvas{display:block;touch-action:none;outline:none;border:0;margin:0;position:absolute;width:100%;height:100%}
+#cover,#turn{position:fixed;inset:0;display:grid;place-items:center;background:#10363a;z-index:5}
+#cover:before,#turn:before{position:absolute;inset:0;content:"";background:linear-gradient(0deg,#062d31e6,#0d343bbb 35%,#12383966),url('shore.webp') center/cover;filter:saturate(.96)}
+.inner{isolation:isolate;text-align:center;max-width:min(530px,88%);padding:8px 0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#icon{width:clamp(52px,15vh,116px);filter:drop-shadow(0 5px 10px #0019204d)}
+small{color:#ffe69a;font-size:clamp(10px,2.8vh,13px);letter-spacing:.37em;margin:1.3vh 0}
+h1{font-family:'Songti SC',STSong,serif;font-size:clamp(32px,10vh,77px);letter-spacing:.16em;font-weight:600;text-shadow:0 2px 12px #001b2180;margin:0 -.16em 0 0}
+p{font-size:clamp(13px,3.5vh,18px);line-height:1.62;margin:2vh auto;color:#fcfcf3;text-shadow:0 1px 8px #07242c}
+button{margin:1vh 0;background:#ffdf95;border:1px solid #ffebb6;color:#173f41;min-width:205px;border-radius:32px;padding:12px 26px;font-size:18px;font-weight:650;letter-spacing:.14em;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.97)}
+#note{color:#c6e6dd;font-size:clamp(11px,3vh,14px);margin:1.5vh 0 0}
+#loading{width:min(78vw,320px);padding:10px 0}
+.track{height:6px;background:#01171999;border-radius:5px;overflow:hidden}
+#bar{width:4%;height:100%;background:linear-gradient(90deg,#a2e3c7,#ffe497);transition:width .22s}
+#progress{margin:9px auto 0;display:block;font-variant-numeric:tabular-nums;font-size:14px}
+#turn{z-index:6;display:none}
+.phone{border:3px solid #ffdf95;border-radius:10px;width:87px;height:44px;margin:20px auto;animation:tilt 3s ease-in-out infinite}
+@keyframes tilt{0%,18%{transform:rotate(-90deg)}55%,100%{transform:rotate(0deg)}}
+@media(orientation:portrait){#turn{display:grid}#turn h1{font-size:32px}#turn p{font-size:16px}}
+@media(max-height:310px){#icon,small{display:none}}
+@media(prefers-reduced-motion:reduce){.phone{animation:none}}
+</style></head>
+<body>
+<div id="frame"><canvas id="canvas" width="1280" height="720" tabindex="0" aria-label="暮灯花园游戏画面"></canvas></div>
+<section id="cover"><div class="inner">
+<img id="icon" src="garden.apple-touch-icon.png" alt="">
+<small>归灯之旅　·　九座岛</small>
+<h1 id="title">暮灯花园</h1>
+<p id="message">左手推摇杆移动，右手拖动空白处转镜</p>
+<button id="play" type="button">载入花园</button>
+<div hidden id="loading"><div class="track"><div id="bar"></div></div><span id="progress" role="status">正在唤醒花园…</span></div>
+<p id="note">首次下载约 69 MB，建议使用 Wi-Fi　·　进度保存在当前设备</p>
+</div></section>
+<section id="turn"><div class="inner"><div class="phone"></div><h1>请横握手机</h1>
+<p>关闭竖排方向锁定，再把手机横过来</p><p>可在 Safari 的分享菜单中<br>选择「添加到主屏幕」</p></div></section>
+<script>window.islandParts={"garden.wasm":{"compressed":true,"size":9500080,"chunks":[["6df9ae00cdc9f67f813d116a7b12c849e4c7b09db2ad1e0fcde8a53f784e2a55",0,5242880],["1461b90c88eeecca8735bc678f521dfd967d872033a2f62e0e0bf112510ec99c",5242880,4257200]]},"garden.pck":{"compressed":false,"size":58944608,"chunks":[["89bdee4d7dcfc3b21c4d9e7ae0a18891e885b8a84cb74271437ebf9d69bc4125",0,5242880],["b8dcf49ec982f6a649f5cde632dd458a5cd3e98dc685d1c8f2a0b5ca915fcf80",5242880,5242880],["4a24a4daae970ea92db1647268f35d70a2426c0553a991779321d8642dc58654",10485760,5242880],["6a3ca8549ee8122709e232737d77fc1a1582e78ea16912519d4247a23e8629f7",15728640,5242880],["0d31b1a49a3727895e074a2f7f68a044d5a0e9c69cfbfe8aa2ebcb9f9d1777f6",20971520,5242880],["2949c6483c271feb9f01b728aeb7434f7d8c5f911f4200254b34f8bab1fd3a68",26214400,5242880],["1f7fbb8a136fb35ff470aeb1d378131c87d8c9edc575c427493051dac4a22737",31457280,5242880],["514ccef6e4649bf90ab54e31070154089bf9938399a7eac6ff7fd3fc0dde37aa",36700160,5242880],["1d09d298e2d2745592c077ca0fd244fcbd2fe76f0316095513ae9f9ba367b3fb",41943040,5242880],["150ca762112beeed221d39d903f65ee047fc121cf9fec89172c219e9b8be44e7",47185920,5242880],["63c2a3e4ceb2238ddc5f8f91b9403425ead62783edb7ffd1a59d8a59ad692c0a",52428800,5242880],["e04d01f9c3314c0aacb847d8f1ced66f06008f849dddcc8b832b2491c67e9896",57671680,1272928]]}};
+// Loader for an HTTPS static host. Only retry the affected piece of a download.
+window.readIslandParts=async function(file,progress,raw){
+ const meta=window.islandParts[file];
+ const bytes=new Uint8Array(meta.size);
+ let next=0,loaded=0,stopped=false;
+ const pool=async()=>{
+  while(!stopped&&next<meta.chunks.length){
+   const [digest,start,length]=meta.chunks[next++];
+   const url='data/'+digest.slice(0,20)+'.bin';
+   for(let attempt=0;attempt<4;attempt++){
+    const ac=new AbortController();
+    const timer=setTimeout(()=>ac.abort(),75000);
+    try{
+     const r=await fetch(url,{signal:ac.signal,cache:attempt?'reload':'default'});
+     if(!r.ok)throw Error('Download '+r.status);
+     const part=await r.arrayBuffer();
+     if(part.byteLength!==length)throw Error('Partial response');
+     const sum=await crypto.subtle.digest('SHA-256',part);
+     const hex=Array.from(new Uint8Array(sum),b=>b.toString(16).padStart(2,'0')).join('');
+     if(hex!==digest)throw Error('Invalid response');
+     bytes.set(new Uint8Array(part),start);
+     loaded+=length;
+     progress.loaded=Math.floor(progress.total*loaded/meta.size);
+     break;
+    }catch(e){
+     if(attempt===3){stopped=true;throw e}
+     await new Promise(resolve=>setTimeout(resolve,800*(attempt+1)));
+    }finally{clearTimeout(timer)}
+   }
+  }
+ };
+ await Promise.all(Array.from({length:Math.min(3,meta.chunks.length)},pool));
+ progress.done=true;
+ if(!raw)return bytes.buffer;
+ const body=meta.compressed?new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')):bytes;
+ return new Response(body,{headers:{'content-type':'application/wasm'}});
+};
+</script>
+<script src="garden.js?v=72ed9d26f5"></script>
+<script>
+"use strict";
+const cfg={"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"garden","experimentalVK":false,"fileSizes":{"garden.pck":58944608,"garden.wasm":37695054},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4};
+const el=id=>document.getElementById(id), canvas=el('canvas');
+const mobile=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches;
+function sizeGame(){
+ const w=el('frame').clientWidth,h=el('frame').clientHeight,unit=Math.max(1,Math.min(w/16,h/9));
+ canvas.style.width=(unit*16)+'px';canvas.style.height=(unit*9)+'px';
+}
+sizeGame();
+new ResizeObserver(sizeGame).observe(el('frame'));
+window.addEventListener('resize',sizeGame);
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+if(!mobile)el('message').textContent='WASD 移动，鼠标拖动旋转，E 交互';
+let pending=false,done=false;
+function fail(msg,detail){
+ console.error(detail||msg);done=true;el('cover').hidden=false;el('title').textContent='花园暂时休息';
+ el('loading').hidden=true;el('message').textContent=msg;
+ el('note').textContent='请使用新版 Safari 或 Chrome，并确认网络连接正常。';
+ el('play').textContent='重新打开';el('play').hidden=false;el('play').onclick=()=>location.reload()
+}
+canvas.addEventListener('webglcontextlost',()=>fail('画面已中断，请重新载入。'));
+function reveal(){if(done)return;el('cover').hidden=true;canvas.focus({preventScroll:true});sizeGame()}
+el('play').onclick=async()=>{
+ if(pending)return;pending=true;el('play').hidden=true;el('loading').hidden=false;
+ el('message').textContent='正在准备九座岛屿，请保持页面在前台';
+ try{
+  if(typeof DecompressionStream==='undefined'||!window.crypto?.subtle)return fail('请使用支持网页解压的新版 Safari 或 Chrome。');
+  if(typeof Engine==='undefined')throw Error('engine missing');
+  const missing=Engine.getMissingFeatures({threads:false});
+  if(missing.length)return fail('需要 WebGL 2 和 WebAssembly，请检查浏览器设置。',missing);
+  cfg.args=mobile?['--','--touch']:[];
+  cfg.canvasResizePolicy=0;cfg.canvas=canvas;cfg.onExit=()=>{location.reload()};
+  cfg.onProgress=(current,total)=>{
+    const value=Math.min(100,Math.floor(100*current/(total||Object.values(cfg.fileSizes).reduce((a,b)=>a+b,0))));
+    el('bar').style.width=Math.max(3,value)+'%';
+    el('progress').textContent=value>=100?'正在点亮第一座岛…':'正在载入　'+value+'%';
+  };
+  const game=new Engine(cfg);
+  await game.startGame();
+  requestAnimationFrame(()=>requestAnimationFrame(reveal));
+ }catch(e){fail('载入失败，请检查网络后重试。',e)}
+};
+</script></body></html>
